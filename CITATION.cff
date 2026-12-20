@@ -1,0 +1,45 @@
+cff-version: 1.2.0
+title: "Interactive 48x48 CPT Pauli-Spinor Operator & Truncated-Cube-Octahedron Honeycomb t{4,3,4} Laboratory"
+message: "If you use this software, matrix constructions, or verification scripts in your research, please cite both this repository and the associated Zenodo archive."
+type: software
+authors:
+  - family-names: "Plass"
+    given-names: "Tomáš"
+    orcid: "https://orcid.org/0009-0007-9927-3250"
+    affiliation: "Independent Researcher, Plzeň, Czech Republic"
+identifiers:
+  - type: doi
+    value: "10.5281/zenodo.25124078"
+    description: "Zenodo preprint and verification archive"
+repository-code: "https://github.com/tomasplass/truncated-cube"
+url: "https://tomasplass.github.io/truncated-cube/"
+abstract: >-
+  Browser-based IEEE-754 interactive laboratory and open-source verification suite
+  for a self-adjoint 48x48 quaternion-CPT Pauli-spinor Hamiltonian on the 24-vertex
+  Archimedean truncated cube (xi = sqrt(2) - 1) and the periodic truncated-cube-and-octahedron
+  honeycomb t{4,3,4}. Includes live Hermitian diagonalization, Hartree MOM-SCF fixed-point
+  convergence, discrete de Rham cohomology (b_1 = 13 = 3 + 10), Peierls flux spectra,
+  path-weighted Wilson CKM/PMNS transport, dual mass-spectrum branches, and non-affine
+  18x18 Bloch elastodynamics (A_Z = 1, nu = 0 at kappa_tilde = 1/2).
+keywords:
+  - "Archimedean truncated cube"
+  - "truncated cubic honeycomb t{4,3,4}"
+  - "48x48 Pauli-spinor Hamiltonian"
+  - "CPT symmetry"
+  - "discrete de Rham cohomology"
+  - "CKM and PMNS mixing"
+  - "Zener isotropy"
+  - "zero Poisson ratio"
+license: MIT
+version: "3.0.0"
+date-released: "2026-12-20"
+preferred-citation:
+  type: generic
+  title: "Unified 48x48 Pauli-Spinor Lattice Framework on the Truncated-Cube-Octahedron Honeycomb (Im3m / Pm3m)"
+  authors:
+    - family-names: "Plass"
+      given-names: "Tomáš"
+      orcid: "https://orcid.org/0009-0007-9927-3250"
+  doi: "10.5281/zenodo.25124078"
+  url: "https://doi.org/10.5281/zenodo.25124078"
+  year: 2026
