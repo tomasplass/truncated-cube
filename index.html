@@ -1,0 +1,1663 @@
+<!DOCTYPE html>
+<html lang="cs" class="dark">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Rentgen matice 48×48 H_nat na seříznuté krychli</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+  <style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #090d16;
+      color: #e2e8f0;
+    }
+    .mono {
+      font-family: 'JetBrains Mono', monospace;
+    }
+    canvas {
+      image-rendering: auto;
+    }
+    /* Custom subtle scrollbars */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: #0f172a;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: #334155;
+      border-radius: 3px;
+    }
+    .cat-pill {
+      transition: all 0.16s ease;
+    }
+    .cat-pill:hover {
+      transform: translateY(-1px);
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col selection:bg-cyan-500/30 selection:text-cyan-200">
+
+  <!-- TOP HEADER & LIVE ALGEBRAIC AUDIT BAR -->
+  <header class="border-b border-slate-800/90 bg-slate-950/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-3">
+      <div>
+        <div class="flex items-center gap-2.5">
+          <span class="inline-block w-2.5 h-2.5 rounded-full bg-emerald-400 shadow-[0_0_10px_#34d399]"></span>
+          <h1 class="text-lg sm:text-xl font-bold tracking-tight text-white">
+            Rentgen matice <span class="text-cyan-400 mono">48×48 H_nat</span> na seříznuté krychli
+          </h1>
+        </div>
+        <p class="text-xs text-slate-400 mt-0.5">
+          Kvaternionový CPT Pauliho–spinorový operátor (<span class="mono">ξ = √2 − 1</span>, <span class="mono">θ_s = 30°</span>, <span class="mono">φ₀ = 20°</span>, <span class="mono">N_ch = 10</span>, <span class="mono">μ_R = 3/2</span>)
+        </p>
+      </div>
+
+      <!-- Live Algebraic Invariants Badges -->
+      <div class="flex flex-wrap items-center gap-2 text-xs mono" id="auditBadges">
+        <!-- Populated by JS -->
+      </div>
+    </div>
+  </header>
+
+  <!-- COLOR MODE TABS & FILTER CONTROLS -->
+  <section class="max-w-[1600px] w-full mx-auto px-4 pt-3 pb-1">
+    <div class="flex flex-col md:flex-row md:items-center justify-between gap-2.5 bg-slate-900/70 border border-slate-800 rounded-xl p-2">
+      <div class="flex flex-wrap gap-1.5" id="modeTabs">
+        <button data-mode="geom" class="mode-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40">
+          1. Geometrické prvky krychle (9 barev)
+        </button>
+        <button data-mode="em" class="mode-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 border border-transparent">
+          2. Elektrická stopa vs. Magnetická rotace spinu
+        </button>
+        <button data-mode="phase" class="mode-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 border border-transparent">
+          3. Komplexní fáze arg(H_ij)
+        </button>
+        <button data-mode="mag" class="mode-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 border border-transparent">
+          4. Velikost amplitudy |H_ij| (log škála)
+        </button>
+      </div>
+
+      <div class="flex items-center gap-2">
+        <button id="btnResetFilter" class="hidden px-2.5 py-1 rounded-lg text-xs font-medium bg-amber-500/20 text-amber-300 border border-amber-500/40 hover:bg-amber-500/30 transition">
+          Zrušit filtr kategorie ✕
+        </button>
+        <button id="btnLockCell" class="hidden px-2.5 py-1 rounded-lg text-xs font-medium bg-rose-500/20 text-rose-300 border border-rose-500/40 hover:bg-rose-500/30 transition">
+          Odemknout vybrané políčko ✕
+        </button>
+        <span class="text-[11px] text-slate-400 hidden sm:inline">Klikni do matice pro uzamčení políčka • Klikni na legendu pro filtr</span>
+      </div>
+    </div>
+  </section>
+
+  <!-- MAIN WORKSPACE: LEFT/CENTER 48x48 MATRIX + LEGEND, RIGHT 3D CUBE + INSPECTOR -->
+  <main class="max-w-[1600px] w-full mx-auto px-4 py-2.5 flex-1 grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+
+    <!-- LEFT / CENTER COLUMN: 48x48 MATRIX + INTERACTIVE LEGEND (7 cols on XL) -->
+    <div class="xl:col-span-7 flex flex-col gap-3">
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3 sm:p-4 shadow-xl">
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
+          <div class="flex items-center gap-2 text-xs text-slate-300">
+            <span class="font-semibold text-white">Šachovnice 48×48</span>
+            <span class="text-slate-500">|</span>
+            <span>Řádky <span class="mono text-cyan-300">1..24</span> Hmota (<span class="mono">u, d, ν, e</span>)</span>
+            <span class="text-slate-500">•</span>
+            <span>Řádky <span class="mono text-pink-300">25..48</span> Antihmota (<span class="mono">ū, d̄, ν̄, ē</span>)</span>
+          </div>
+          <div id="fmagBadge" class="text-[11px] mono px-2.5 py-0.5 rounded-full bg-fuchsia-500/15 text-fuchsia-300 border border-fuchsia-500/30">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Responsive Square Canvas Wrapper -->
+        <div class="relative w-full aspect-square max-h-[690px] mx-auto flex items-center justify-center">
+          <canvas id="matrixCanvas" class="w-full h-full rounded-xl cursor-crosshair select-none"></canvas>
+        </div>
+
+        <!-- Mode-specific Legend -->
+        <div class="mt-3 pt-3 border-t border-slate-800/80">
+          <div class="flex items-center justify-between mb-2">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-400" id="legendTitle">
+              Legenda geometrických prvků (kliknutím zvýrazníš v matici i ve 3D krychli)
+            </span>
+            <span class="text-[11px] text-slate-400 mono" id="activeFilterLabel">Zobrazeno: Všech 9 prvků</span>
+          </div>
+          <div id="legendContainer" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1.5">
+            <!-- Populated dynamically by JS -->
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- RIGHT COLUMN: SYNCHRONIZED 3D TRUNCATED CUBE + LIVE CELL INSPECTOR (5 cols on XL) -->
+    <div class="xl:col-span-5 flex flex-col gap-3">
+
+      <!-- 3D Truncated Cube Card -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-3.5 shadow-xl">
+        <div class="flex items-center justify-between mb-2">
+          <div>
+            <h2 class="text-sm font-bold text-white flex items-center gap-2">
+              <span>Synchronizovaná 3D seříznutá krychle</span>
+              <span class="text-[11px] font-normal mono text-cyan-400 bg-cyan-950/70 px-2 py-0.5 rounded border border-cyan-800/50">24 vrcholů • 36 hran</span>
+            </h2>
+            <p class="text-[11px] text-slate-400">Tažením myší nebo prstem otáčej krychlí • Zvýrazňuje právě zkoumaný spoj v matici</p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button id="btnAutoRotate" class="px-2.5 py-1 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition">
+              Auto-rotace: ZAP
+            </button>
+            <button id="btnResetView" class="px-2 py-1 rounded-lg text-[11px] font-medium bg-slate-800 text-slate-300 hover:bg-slate-700 border border-slate-700 transition" title="Výchozí pohled">
+              Reset
+            </button>
+          </div>
+        </div>
+
+        <div class="relative w-full h-[320px] sm:h-[350px] bg-slate-950/90 rounded-xl border border-slate-800/90 overflow-hidden">
+          <canvas id="cubeCanvas" class="w-full h-full cursor-grab active:cursor-grabbing select-none"></canvas>
+          <!-- Sector Corner Overlay Mini-Key -->
+          <div class="absolute bottom-2 left-2.5 right-2.5 flex flex-wrap items-center justify-between gap-1 pointer-events-none text-[10px] mono">
+            <div class="flex flex-wrap gap-1.5 bg-slate-950/80 px-2 py-1 rounded-lg border border-slate-800/80">
+              <span class="text-red-400">● u (+,+,+)</span>
+              <span class="text-amber-400">● d (+,−,+)</span>
+              <span class="text-emerald-400">● ν (−,+,+)</span>
+              <span class="text-sky-400">● e (−,−,+)</span>
+              <span class="text-slate-400">○ spodní polokoule s_z = −1 (antihmota)</span>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Detailed Live Inspector Card -->
+      <div class="bg-slate-900/80 border border-slate-800 rounded-2xl p-4 shadow-xl">
+        <div class="flex items-center justify-between border-b border-slate-800 pb-2.5 mb-3">
+          <div class="flex items-center gap-2">
+            <span class="text-sm font-bold text-white">Detaily políčka a bloku 2×2</span>
+            <span id="lockStatusBadge" class="hidden text-[10px] mono px-2 py-0.5 rounded bg-rose-500/20 text-rose-300 border border-rose-500/40">UZAMČENO</span>
+          </div>
+          <span id="cellCoordsBadge" class="text-xs mono px-2.5 py-0.5 rounded-md bg-slate-800 text-cyan-300 border border-slate-700">
+            Řádek 1, Sloupec 1
+          </span>
+        </div>
+
+        <div id="inspectorContent" class="space-y-3 text-xs">
+          <!-- Populated dynamically on hover/click -->
+        </div>
+      </div>
+
+    </div>
+  </main>
+
+  <script>
+    // ============================================================================
+    // 1. COMPLEX ARITHMETIC & 2x2 MATRIX HELPERS (IEEE-754 DOUBLE PRECISION)
+    // ============================================================================
+    const C = (re, im = 0) => ({ re, im });
+    const cAdd = (a, b) => ({ re: a.re + b.re, im: a.im + b.im });
+    const cSub = (a, b) => ({ re: a.re - b.re, im: a.im - b.im });
+    const cMul = (a, b) => ({ re: a.re * b.re - a.im * b.im, im: a.re * b.im + a.im * b.re });
+    const cScale = (a, s) => ({ re: a.re * s, im: a.im * s });
+    const cConj = (a) => ({ re: a.re, im: -a.im });
+    const cNeg = (a) => ({ re: -a.re, im: -a.im });
+    const cAbs2 = (a) => a.re * a.re + a.im * a.im;
+    const cAbs = (a) => Math.hypot(a.re, a.im);
+    const cExpI = (ang) => ({ re: Math.cos(ang), im: Math.sin(ang) });
+
+    function mat2Zero() {
+      return [[C(0, 0), C(0, 0)], [C(0, 0), C(0, 0)]];
+    }
+    function mat2Scale(M, s) {
+      return [
+        [cScale(M[0][0], s), cScale(M[0][1], s)],
+        [cScale(M[1][0], s), cScale(M[1][1], s)]
+      ];
+    }
+    function mat2MulC(M, z) {
+      return [
+        [cMul(M[0][0], z), cMul(M[0][1], z)],
+        [cMul(M[1][0], z), cMul(M[1][1], z)]
+      ];
+    }
+    function mat2Mul(X, Y) {
+      return [
+        [
+          cAdd(cMul(X[0][0], Y[0][0]), cMul(X[0][1], Y[1][0])),
+          cAdd(cMul(X[0][0], Y[0][1]), cMul(X[0][1], Y[1][1]))
+        ],
+        [
+          cAdd(cMul(X[1][0], Y[0][0]), cMul(X[1][1], Y[1][0])),
+          cAdd(cMul(X[1][0], Y[0][1]), cMul(X[1][1], Y[1][1]))
+        ]
+      ];
+    }
+    function mat2Dagger(M) {
+      return [
+        [cConj(M[0][0]), cConj(M[1][0])],
+        [cConj(M[0][1]), cConj(M[1][1])]
+      ];
+    }
+    function mat2Frob2(M) {
+      return cAbs2(M[0][0]) + cAbs2(M[0][1]) + cAbs2(M[1][0]) + cAbs2(M[1][1]);
+    }
+
+    // ============================================================================
+    // 2. EXACT CONSTRUCTION OF 48x48 H_nat
+    // ============================================================================
+    const XI = Math.sqrt(2.0) - 1.0;
+    const L_EDGE = 2.0 * XI;
+    const D_CHORD = 2.0;
+
+    // 9 Geometric Categories + 0 Empty
+    const CATEGORIES = [
+      {
+        id: 0,
+        short: "Žádný přímý spoj (0)",
+        name: "Žádný přímý spoj (0)",
+        desc: "Mezi vrcholy nevede hrana, stěnová tětiva ani antipodální most.",
+        color: "#0f1522",
+        rgb: [15, 21, 34]
+      },
+      {
+        id: 1,
+        short: "+V_diag kvarky (+2.75 / +2.25)",
+        name: "Diagonála kvarků +V_diag (+2.75 / +2.25)",
+        desc: "Kladný potenciál hřebene kvarků (5/2 x_u z_u + 1/4 y_u z_u): +2.75 (u) a +2.25 (d).",
+        color: "#f59e0b",
+        rgb: [245, 158, 11]
+      },
+      {
+        id: 2,
+        short: "−V_diag leptony (−2.25 / −2.75)",
+        name: "Diagonála leptonů −V_diag (−2.25 / −2.75)",
+        desc: "Záporný potenciál lemu leptonů: −2.25 (ν) a −2.75 (e). Přesně ruší kvarky → Tr(H_nat) = 0.",
+        color: "#06b6d4",
+        rgb: [6, 182, 212]
+      },
+      {
+        id: 3,
+        short: "Trojúhelníky C₃ kvarky (−t_q = −2)",
+        name: "Rohové trojúhelníky kvarků C₃ (−t_q = −2)",
+        desc: "Cyklický oběh po uříznutém rohu kvarků s Peierlsovou fází φ₀ = 20° a SU(2) rotací θ_s = 30°.",
+        color: "#ef4444",
+        rgb: [239, 68, 68]
+      },
+      {
+        id: 4,
+        short: "Trojúhelníky C₃ leptony (−t_l = −1)",
+        name: "Rohové trojúhelníky leptonů C₃ (−t_l = −1)",
+        desc: "Cyklický oběh po uříznutém rohu leptonů s jednotkovou tuhostí −t_l = −1.",
+        color: "#3b82f6",
+        rgb: [59, 130, 246]
+      },
+      {
+        id: 5,
+        short: "Krátké mosty kvark–kvark (1/4, d=2ξ)",
+        name: "Krátký osový most kvark–kvark (ε_qq = 1/4, d = 2ξ)",
+        desc: "Krátká hrana krychle L_edge = 2ξ ≈ 0.8284 mezi kvarkovými oktanty (dominuje v CKM).",
+        color: "#f97316",
+        rgb: [249, 115, 22]
+      },
+      {
+        id: 6,
+        short: "Krátké mosty lepton/smíš. (1/3, d=2ξ)",
+        name: "Krátký osový most leptonový/smíšený (ε_l = 1/3, d = 2ξ)",
+        desc: "Krátká osová hrana L_edge = 2ξ ≈ 0.8284 dotýkající se leptonového oktantu.",
+        color: "#10b981",
+        rgb: [16, 185, 129]
+      },
+      {
+        id: 7,
+        short: "Tětivy tlumené barvou (t_face/10, d=2)",
+        name: "Stěnová tětiva tlumená barvou (t_face/10, d = 2)",
+        desc: "Dlouhá tětiva osmiúhelníku d_chord = 2 utlumená N_ch = 10 multipólovými stěnovými módy.",
+        color: "#8b5cf6",
+        rgb: [139, 92, 246]
+      },
+      {
+        id: 8,
+        short: "Tětivy leptonové netlumené (t_face, d=2)",
+        name: "Stěnová tětiva leptonová netlumená (t_face, d = 2)",
+        desc: "Plná tětiva osmiúhelníku d_chord = 2 (t_face = 1/(3+√2)) — stříbrným řezem 1+√2 pohání velké PMNS úhly.",
+        color: "#ec4899",
+        rgb: [236, 72, 153]
+      },
+      {
+        id: 9,
+        short: "Majoranův středový most (μ_R = 3/2)",
+        name: "Středový Majoranův most μ_R = 3/2 (ν ↔ ν̄)",
+        desc: "Antipodální spojení r₂ = −r₁ přímo skrz střed krychle (0,0,0), rozprostírá neutrina 50 : 50 mezi polokoule.",
+        color: "#a3e635",
+        rgb: [163, 230, 53]
+      }
+    ];
+
+    function dot3(a, b) {
+      return a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+    }
+    function cross3(a, b) {
+      return [
+        a[1] * b[2] - a[2] * b[1],
+        a[2] * b[0] - a[0] * b[2],
+        a[0] * b[1] - a[1] * b[0]
+      ];
+    }
+    function norm3(a) {
+      return Math.hypot(a[0], a[1], a[2]);
+    }
+
+    // SU(2) spin parallel transport U_SU(2)(ax, ang) = cos(ang/2) I_2 - i sin(ang/2) (n . sigma)
+    function su2Rot(ax, ang) {
+      const nrm = norm3(ax);
+      if (nrm < 1e-12) {
+        return [[C(1, 0), C(0, 0)], [C(0, 0), C(1, 0)]];
+      }
+      const nx = ax[0] / nrm, ny = ax[1] / nrm, nz = ax[2] / nrm;
+      const ch = Math.cos(0.5 * ang);
+      const sh = Math.sin(0.5 * ang);
+      // n . sigma = [[nz, nx - i ny], [nx + i ny, -nz]]
+      // -i * sin(ang/2) * (n . sigma):
+      return [
+        [C(ch, -sh * nz), C(-sh * ny, -sh * nx)],
+        [C(sh * ny, -sh * nx), C(ch, sh * nz)]
+      ];
+    }
+
+    function buildModel() {
+      const m_octs = [
+        [ 1,  1,  1], // u
+        [ 1, -1,  1], // d
+        [-1,  1,  1], // nu
+        [-1, -1,  1]  // e
+      ];
+      const sectorSymbols = ["u", "d", "ν", "e", "ū", "d̄", "ν̄", "ē"];
+      const sectorNames = [
+        "Kvarky u", "Kvarky d", "Neutrina ν", "Nabité leptony e",
+        "Antikvarky ū", "Antikvarky d̄", "Antineutrina ν̄", "Antileptony ē"
+      ];
+      const axisNames = ["x", "y", "z"];
+
+      // 12 upper-hemisphere vertices + 12 antipodal lower-hemisphere vertices
+      const coords24 = [];
+      const vertMeta = [];
+      for (let o = 0; o < 4; o++) {
+        for (let a = 0; a < 3; a++) {
+          const c = [...m_octs[o]];
+          c[a] *= XI;
+          coords24.push(c);
+          vertMeta.push({
+            vIdx: 3 * o + a,
+            octant: o,
+            sector: o,
+            axis: a,
+            axisChar: axisNames[a],
+            gen: a + 1,
+            isAnti: false,
+            label: `${sectorSymbols[o]}${a + 1}`
+          });
+        }
+      }
+      for (let u = 0; u < 12; u++) {
+        const c = coords24[u];
+        coords24.push([-c[0], -c[1], -c[2]]);
+        const m = vertMeta[u];
+        vertMeta.push({
+          vIdx: u + 12,
+          octant: m.octant + 4,
+          sector: m.sector + 4,
+          axis: m.axis,
+          axisChar: m.axisChar,
+          gen: m.gen,
+          isAnti: true,
+          label: `${sectorSymbols[m.sector + 4]}${m.gen}`
+        });
+      }
+
+      // Model constants
+      const lam_BL = 2.5, lam_T3 = 0.25;
+      const t_q = 2.0, t_l = 1.0, t_sgn = -1.0;
+      const theta_s = 30.0 * Math.PI / 180.0;
+      const phi_rad = 20.0 * Math.PI / 180.0;
+      const eps_qq = 0.25, eps_l = 1.0 / 3.0;
+      const tfl = 1.0 / (3.0 + Math.sqrt(2.0));
+      const N_ch = 10.0;
+      const tfq = tfl / N_ch;
+      const mu_R = 1.5;
+
+      const kNorm = Math.hypot(lam_BL, lam_T3);
+      const k_hat = [lam_BL / kNorm, lam_T3 / kNorm, 0.0];
+      const isy = [[C(0, 0), C(1, 0)], [C(-1, 0), C(0, 0)]];
+
+      // Initialize 24x24 complex matrices A and B
+      const A = Array.from({ length: 24 }, () => Array.from({ length: 24 }, () => C(0, 0)));
+      const B = Array.from({ length: 24 }, () => Array.from({ length: 24 }, () => C(0, 0)));
+      const catA = Array.from({ length: 12 }, () => Array(12).fill(0));
+      const catB = Array.from({ length: 12 }, () => Array(12).fill(0));
+
+      function addBlock2(mat, bu, bv, blk) {
+        for (let r = 0; r < 2; r++) {
+          for (let c = 0; c < 2; c++) {
+            mat[2 * bu + r][2 * bv + c] = cAdd(mat[2 * bu + r][2 * bv + c], blk[r][c]);
+          }
+        }
+      }
+
+      // 1) CPT-even diagonal potential on A
+      for (let u = 0; u < 12; u++) {
+        const ru = coords24[u];
+        const V = lam_BL * ru[0] * ru[2] + lam_T3 * ru[1] * ru[2];
+        const blk = [[C(V, 0), C(0, 0)], [C(0, 0), C(V, 0)]];
+        addBlock2(A, u, u, blk);
+        catA[u][u] = V > 0 ? 1 : 2;
+      }
+
+      // 2) Intra-sector cyclic C3 corner triangles in A
+      for (let o = 0; o < 4; o++) {
+        const t_o = o < 2 ? t_q : t_l;
+        const n_oct = [m_octs[o][0] / Math.sqrt(3), m_octs[o][1] / Math.sqrt(3), m_octs[o][2] / Math.sqrt(3)];
+        const p_o = dot3(k_hat, n_oct);
+        const U_tri = su2Rot(n_oct, theta_s * p_o);
+        const pref = cScale(cExpI(phi_rad * p_o), t_sgn * t_o);
+        const M_ab = mat2MulC(U_tri, pref);
+        const M_ba = mat2Dagger(M_ab);
+        const catTri = o < 2 ? 3 : 4;
+
+        for (let a = 0; a < 3; a++) {
+          const b = (a + 1) % 3;
+          const ui = 3 * o + a;
+          const vi = 3 * o + b;
+          addBlock2(A, ui, vi, M_ab);
+          addBlock2(A, vi, ui, M_ba);
+          catA[ui][vi] = catTri;
+          catA[vi][ui] = catTri;
+        }
+      }
+
+      // 3) Inter-octant bridges, octagonal face chords, and central Majorana link
+      for (let u = 0; u < 12; u++) {
+        const ru = coords24[u];
+        const qu = (ru[0] * ru[2]) > 0;
+        const octU = Math.floor(u / 3);
+
+        for (let v = 0; v < 12; v++) {
+          const octV = Math.floor(v / 3);
+          for (const sgn_v of [1.0, -1.0]) {
+            if (sgn_v > 0 && (u >= v || octU === octV)) continue;
+
+            const rv = [sgn_v * coords24[v][0], sgn_v * coords24[v][1], sgn_v * coords24[v][2]];
+            const qv = (rv[0] * rv[2]) > 0;
+            const dr = [rv[0] - ru[0], rv[1] - ru[1], rv[2] - ru[2]];
+            const d = norm3(dr);
+            const ax = cross3(ru, rv);
+
+            let M_lnk = null;
+            let catId = 0;
+
+            const sumR = norm3([ru[0] + rv[0], ru[1] + rv[1], ru[2] + rv[2]]);
+            const sharedFace = [0, 1, 2].some(c => Math.abs(ru[c]) > 0.99 && Math.abs(ru[c] - rv[c]) < 1e-6);
+
+            if (sumR < 1e-6 && !qu && (ru[1] * ru[2] > 0)) {
+              // (a) Antipodal Majorana bridge
+              M_lnk = [[C(mu_R, 0), C(0, 0)], [C(0, 0), C(mu_R, 0)]];
+              catId = 9;
+            } else if (Math.abs(d - 2.0 * XI) < 1e-5) {
+              // (b) Short axial bridge
+              const isQQ = qu && qv;
+              const ev = isQQ ? eps_qq : eps_l;
+              M_lnk = mat2Scale(su2Rot(ax, theta_s), ev);
+              catId = isQQ ? 5 : 6;
+            } else if (sharedFace && Math.abs(d - 2.0) < 1e-4) {
+              // (c) Axis-parallel octagonal face chord
+              const hasQ = qu || qv;
+              const tf = hasQ ? tfq : tfl;
+              const phase = cScale(cExpI(phi_rad * dot3(k_hat, dr)), tf);
+              M_lnk = mat2MulC(su2Rot(ax, theta_s), phase);
+              catId = hasQ ? 7 : 8;
+            }
+
+            if (M_lnk !== null) {
+              if (sgn_v > 0) {
+                addBlock2(A, u, v, M_lnk);
+                addBlock2(A, v, u, mat2Dagger(M_lnk));
+                catA[u][v] = catId;
+                catA[v][u] = catId;
+              } else {
+                const M_B = mat2Mul(M_lnk, isy);
+                addBlock2(B, u, v, M_B);
+                catB[u][v] = catId;
+              }
+            }
+          }
+        }
+      }
+
+      // 4) Assemble full 48x48 H_raw and H_nat = 0.5*(H_raw + H_raw^dagger)
+      const H_raw = Array.from({ length: 48 }, () => Array.from({ length: 48 }, () => C(0, 0)));
+      const cat24 = Array.from({ length: 24 }, () => Array(24).fill(0));
+
+      for (let i = 0; i < 24; i++) {
+        for (let j = 0; j < 24; j++) {
+          H_raw[i][j] = A[i][j];
+          H_raw[i][j + 24] = B[i][j];
+          H_raw[i + 24][j] = cNeg(cConj(B[i][j]));
+          H_raw[i + 24][j + 24] = cConj(A[i][j]);
+        }
+      }
+
+      for (let u = 0; u < 12; u++) {
+        for (let v = 0; v < 12; v++) {
+          cat24[u][v] = catA[u][v];
+          cat24[u][v + 12] = catB[u][v];
+          cat24[u + 12][v] = catB[u][v];
+          cat24[u + 12][v + 12] = catA[u][v];
+        }
+      }
+
+      const H_nat = Array.from({ length: 48 }, () => Array.from({ length: 48 }, () => C(0, 0)));
+      let hermErr2 = 0;
+      let bSkewErr2 = 0;
+      for (let i = 0; i < 24; i++) {
+        for (let j = 0; j < 24; j++) {
+          bSkewErr2 += cAbs2(cAdd(B[i][j], B[j][i]));
+        }
+      }
+      for (let i = 0; i < 48; i++) {
+        for (let j = 0; j < 48; j++) {
+          const diff = cSub(H_raw[i][j], cConj(H_raw[j][i]));
+          hermErr2 += cAbs2(diff);
+          H_nat[i][j] = cScale(cAdd(H_raw[i][j], cConj(H_raw[j][i])), 0.5);
+        }
+      }
+
+      // Compute Symplectic CPT residual ||J_48 H_nat* J_48^T - H_nat||_F and Trace
+      let cptErr2 = 0;
+      let trRe = 0, trIm = 0;
+      for (let i = 0; i < 48; i++) {
+        trRe += H_nat[i][i].re;
+        trIm += H_nat[i][i].im;
+        for (let j = 0; j < 48; j++) {
+          // (J H* J^T)_{i,j}: J = [[0, I], [-I, 0]]
+          const si = i < 24 ? 1 : -1;
+          const sj = j < 24 ? 1 : -1;
+          const ii = i < 24 ? i + 24 : i - 24;
+          const jj = j < 24 ? j + 24 : j - 24;
+          const jhj = cScale(cConj(H_nat[ii][jj]), si * sj);
+          cptErr2 += cAbs2(cSub(jhj, H_nat[i][j]));
+        }
+      }
+
+      // Precompute 2x2 spinor block scalar/electric vs Pauli magnetic decomposition across all 24x24 blocks
+      // Parseval identity decomposition:
+      // For A/A* blocks (intra-hemisphere): scalar trace part = 0.5 * |Tr(M)|^2, magnetic = ||M||_F^2 - 0.5*|Tr(M)|^2
+      // For B/-B* blocks (cross-hemisphere with isy): scalar singlet wrt isy = 0.5 * |Tr(M * isy^T)|^2
+      const blockStats = Array.from({ length: 24 }, () => Array(24).fill(null));
+      let totFrob2_AB = 0;
+      let totScalar2_AB = 0;
+      let nonZeroBlocks = 0;
+      const catCounts = Array(10).fill(0);
+
+      for (let bu = 0; bu < 24; bu++) {
+        for (let bv = 0; bv < 24; bv++) {
+          const M = [
+            [H_nat[2 * bu][2 * bv], H_nat[2 * bu][2 * bv + 1]],
+            [H_nat[2 * bu + 1][2 * bv], H_nat[2 * bu + 1][2 * bv + 1]]
+          ];
+          const frob2 = mat2Frob2(M);
+          const cat = cat24[bu][bv];
+          catCounts[cat]++;
+          if (frob2 > 1e-18) nonZeroBlocks++;
+
+          const isCrossHem = (bu < 12 && bv >= 12) || (bu >= 12 && bv < 12);
+          let trScalar;
+          if (!isCrossHem) {
+            // Tr(M) = M00 + M11
+            trScalar = cAdd(M[0][0], M[1][1]);
+          } else {
+            // Tr(M * isy^T): isy = [[0,1],[-1,0]], isy^T = [[0,-1],[1,0]]
+            // M * isy^T = [[M01, -M00], [M11, -M10]] => trace = M01 - M10
+            trScalar = cSub(M[0][1], M[1][0]);
+          }
+          const elecE = 0.5 * cAbs2(trScalar);
+          const magE = Math.max(0, frob2 - elecE);
+          const magFrac = frob2 > 1e-18 ? magE / frob2 : 0;
+
+          if (bu < 12) {
+            // Count upper half [A, B] for global Parseval f_mag (since full 48x48 is 2x [A,B])
+            totFrob2_AB += frob2;
+            totScalar2_AB += elecE;
+          }
+
+          const r1 = coords24[bu];
+          const r2 = coords24[bv];
+          const dist = norm3([r2[0] - r1[0], r2[1] - r1[1], r2[2] - r1[2]]);
+
+          blockStats[bu][bv] = {
+            M,
+            cat,
+            frob2,
+            frob: Math.sqrt(frob2),
+            elecE,
+            magE,
+            magFrac,
+            isCrossHem,
+            dist
+          };
+        }
+      }
+
+      const f_mag_nat = 1.0 - (totScalar2_AB / totFrob2_AB);
+
+      // Precompute 36 polyhedral edges of length 2*xi and 14 faces for 3D rendering
+      const edges36 = [];
+      for (let u = 0; u < 24; u++) {
+        for (let v = u + 1; v < 24; v++) {
+          const d = norm3([
+            coords24[v][0] - coords24[u][0],
+            coords24[v][1] - coords24[u][1],
+            coords24[v][2] - coords24[u][2]
+          ]);
+          if (Math.abs(d - 2.0 * XI) < 1e-5) {
+            edges36.push([u, v]);
+          }
+        }
+      }
+
+      // 8 corner triangles (each octant has 3 vertices)
+      const triangles8 = [];
+      for (let oct = 0; oct < 8; oct++) {
+        const base = oct < 4 ? 3 * oct : 12 + 3 * (oct - 4);
+        triangles8.push({
+          oct,
+          verts: [base, base + 1, base + 2],
+          isAnti: oct >= 4
+        });
+      }
+
+      // 6 octagonal faces (x = +-1, y = +-1, z = +-1) ordered cyclic around normal
+      const octagons6 = [];
+      for (let ax = 0; ax < 3; ax++) {
+        for (const sgn of [1, -1]) {
+          const vList = [];
+          for (let u = 0; u < 24; u++) {
+            if (Math.abs(coords24[u][ax] - sgn) < 1e-5) vList.push(u);
+          }
+          const n = [0, 0, 0]; n[ax] = sgn;
+          const ctr = [0, 0, 0]; n[ax] = sgn;
+          ctr[ax] = sgn;
+          const ref0 = coords24[vList[0]];
+          let e1 = [ref0[0] - ctr[0], ref0[1] - ctr[1], ref0[2] - ctr[2]];
+          const e1n = norm3(e1);
+          e1 = [e1[0] / e1n, e1[1] / e1n, e1[2] / e1n];
+          const e2 = cross3(n, e1);
+          vList.sort((ua, ub) => {
+            const da = [coords24[ua][0] - ctr[0], coords24[ua][1] - ctr[1], coords24[ua][2] - ctr[2]];
+            const db = [coords24[ub][0] - ctr[0], coords24[ub][1] - ctr[1], coords24[ub][2] - ctr[2]];
+            return Math.atan2(dot3(da, e2), dot3(da, e1)) - Math.atan2(dot3(db, e2), dot3(db, e1));
+          });
+          octagons6.push({ ax, sgn, verts: vList });
+        }
+      }
+
+      return {
+        H_nat,
+        coords24,
+        vertMeta,
+        sectorSymbols,
+        sectorNames,
+        blockStats,
+        catCounts,
+        nonZeroBlocks,
+        f_mag_nat,
+        hermErr: Math.sqrt(hermErr2),
+        bSkewErr: Math.sqrt(bSkewErr2),
+        cptErr: Math.sqrt(cptErr2),
+        traceAbs: Math.hypot(trRe, trIm),
+        edges36,
+        triangles8,
+        octagons6
+      };
+    }
+
+    const MODEL = buildModel();
+
+    // ============================================================================
+    // 3. APPLICATION STATE & COLOR MAPPING FUNCTIONS
+    // ============================================================================
+    const STATE = {
+      colorMode: "geom",       // 'geom' | 'em' | 'phase' | 'mag'
+      filterCat: null,         // null or 1..9
+      filterEmType: null,      // null or 'elec' | 'mixed' | 'magcell'
+      hoverCell: { r: 0, c: 0 },
+      lockedCell: null,        // { r, c } when clicked
+      rotX: 0.42,
+      rotY: -0.62,
+      autoRotate: true,
+      isDraggingCube: false,
+      lastMouse: { x: 0, y: 0 }
+    };
+
+    function hslToRgb(h, s, l) {
+      // h in [0, 360], s, l in [0, 1]
+      const c = (1 - Math.abs(2 * l - 1)) * s;
+      const hp = ((h % 360) + 360) % 360 / 60;
+      const x = c * (1 - Math.abs((hp % 2) - 1));
+      let r1 = 0, g1 = 0, b1 = 0;
+      if (hp < 1) [r1, g1, b1] = [c, x, 0];
+      else if (hp < 2) [r1, g1, b1] = [x, c, 0];
+      else if (hp < 3) [r1, g1, b1] = [0, c, x];
+      else if (hp < 4) [r1, g1, b1] = [0, x, c];
+      else if (hp < 5) [r1, g1, b1] = [x, 0, c];
+      else [r1, g1, b1] = [c, 0, x];
+      const m = l - c / 2;
+      return [
+        Math.round((r1 + m) * 255),
+        Math.round((g1 + m) * 255),
+        Math.round((b1 + m) * 255)
+      ];
+    }
+
+    // Inferno-inspired perceptual colormap for t in [0, 1]
+    function infernoRgb(t) {
+      const stops = [
+        [15, 19, 36],
+        [66, 15, 117],
+        [147, 38, 103],
+        [221, 81, 58],
+        [252, 165, 10],
+        [252, 250, 164]
+      ];
+      const x = Math.max(0, Math.min(1, t)) * (stops.length - 1);
+      const idx = Math.min(stops.length - 2, Math.floor(x));
+      const f = x - idx;
+      const a = stops[idx], b = stops[idx + 1];
+      return [
+        Math.round(a[0] + (b[0] - a[0]) * f),
+        Math.round(a[1] + (b[1] - a[1]) * f),
+        Math.round(a[2] + (b[2] - a[2]) * f)
+      ];
+    }
+
+    function getCellColor(r, c) {
+      const bu = Math.floor(r / 2);
+      const bv = Math.floor(c / 2);
+      const sr = r % 2;
+      const sc = c % 2;
+      const blk = MODEL.blockStats[bu][bv];
+      const val = MODEL.H_nat[r][c];
+      const mag = cAbs(val);
+
+      // Determine dimming from active filter
+      let dimmed = false;
+      if (STATE.colorMode === "geom" && STATE.filterCat !== null) {
+        dimmed = (blk.cat !== STATE.filterCat);
+      } else if (STATE.colorMode === "em" && STATE.filterEmType !== null) {
+        if (blk.frob2 < 1e-18) {
+          dimmed = true;
+        } else if (STATE.filterEmType === "elec") {
+          dimmed = !(blk.magFrac < 1e-6);
+        } else if (STATE.filterEmType === "mixed") {
+          dimmed = !(blk.magFrac >= 1e-6);
+        } else if (STATE.filterEmType === "spinFlip") {
+          const isSpinConserving = !blk.isCrossHem ? (sr === sc) : (sr !== sc);
+          dimmed = isSpinConserving || mag < 1e-12;
+        }
+      }
+
+      if (blk.cat === 0 || mag < 1e-14) {
+        // Subtle dark checkerboard for zero cells or zero spin-off-diagonal inside scalar blocks
+        if (blk.cat !== 0 && mag < 1e-14) {
+          // Inside a pure scalar 2x2 block where off-diagonal spin-flip is 0
+          const catRgb = CATEGORIES[blk.cat].rgb;
+          const alpha = dimmed ? 0.04 : 0.16;
+          return `rgba(${catRgb[0]}, ${catRgb[1]}, ${catRgb[2]}, ${alpha})`;
+        }
+        return ((bu + bv) % 2 === 0) ? "#0d1320" : "#101726";
+      }
+
+      let rgb = [20, 28, 44];
+
+      if (STATE.colorMode === "geom") {
+        const base = CATEGORIES[blk.cat].rgb;
+        // Modulate brightness within the 2x2 block so spin-preserving (larger) vs spin-flip (smaller) pops cleanly
+        const maxInBlock = Math.max(
+          cAbs(blk.M[0][0]), cAbs(blk.M[0][1]),
+          cAbs(blk.M[1][0]), cAbs(blk.M[1][1]), 1e-12
+        );
+        const rel = mag / maxInBlock; // in (0, 1]
+        const boost = 0.52 + 0.48 * Math.pow(rel, 0.55);
+        rgb = [
+          Math.min(255, Math.round(base[0] * boost + 18 * rel)),
+          Math.min(255, Math.round(base[1] * boost + 18 * rel)),
+          Math.min(255, Math.round(base[2] * boost + 18 * rel))
+        ];
+      } else if (STATE.colorMode === "em") {
+        // Pure scalar electric (V_diag & Majorana mu_R) vs SU(2)-rotated blocks:
+        // Further distinguish within 2x2 block: spin-preserving channel vs Pauli spin-rotation channel!
+        if (blk.magFrac < 1e-6) {
+          // Pure scalar electric / Majorana singlet block (0% Pauli rotation)
+          rgb = blk.isCrossHem ? [163, 230, 53] : [34, 211, 238]; // lime for Majorana singlet, cyan for V_diag
+        } else {
+          // Block carries SU(2) magnetic spin rotation!
+          // For A/A*: diagonal (sr==sc) carries cos(alpha/2) electric trace + i sin(alpha/2) n_z sigma_z;
+          // off-diagonal (sr!=sc) is 100% pure transverse Pauli magnetic spin-flip (sigma_x, sigma_y)!
+          // For B/-B* (multiplied by isy): off-diagonal (sr!=sc) carries cos(alpha/2) isy singlet + sigma_z,
+          // while diagonal (sr==sc) is 100% pure transverse magnetic spin-rotation!
+          const isPureTransverseMag = !blk.isCrossHem ? (sr !== sc) : (sr === sc);
+          if (isPureTransverseMag) {
+            rgb = [244, 63, 94]; // Vivid crimson-magenta for 100% pure Pauli magnetic spin-flip
+          } else {
+            rgb = [245, 158, 11]; // Amber-gold for mixed scalar + longitudinal sigma_z channel
+          }
+        }
+      } else if (STATE.colorMode === "phase") {
+        const angDeg = Math.atan2(val.im, val.re) * 180 / Math.PI; // [-180, 180]
+        const hue = (angDeg + 360) % 360;
+        const logNorm = Math.max(0, Math.min(1, (Math.log10(mag) + 2.2) / 2.65));
+        rgb = hslToRgb(hue, 0.88, 0.24 + 0.42 * logNorm);
+      } else if (STATE.colorMode === "mag") {
+        // Log amplitude from ~0.003 (min spin component of t_face/10) to 2.75
+        const logNorm = Math.max(0, Math.min(1, (Math.log10(mag) + 2.5) / 2.95));
+        rgb = infernoRgb(logNorm);
+      }
+
+      if (dimmed) {
+        return `rgba(${rgb[0]}, ${rgb[1]}, ${rgb[2]}, 0.13)`;
+      }
+      return `rgb(${rgb[0]}, ${rgb[1]}, ${rgb[2]})`;
+    }
+
+    // ============================================================================
+    // 4. RENDER 48x48 MATRIX CANVAS
+    // ============================================================================
+    const matrixCanvas = document.getElementById("matrixCanvas");
+    const mCtx = matrixCanvas.getContext("2d");
+    let matrixGeom = { padLeft: 42, padTop: 42, padRight: 14, padBottom: 18, cellSize: 10, gridOriginX: 42, gridOriginY: 42, gridSize: 480 };
+
+    function renderMatrix() {
+      const rect = matrixCanvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const W = Math.max(300, Math.floor(rect.width));
+      const H = Math.max(300, Math.floor(rect.height));
+      if (matrixCanvas.width !== W * dpr || matrixCanvas.height !== H * dpr) {
+        matrixCanvas.width = W * dpr;
+        matrixCanvas.height = H * dpr;
+      }
+      mCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      mCtx.clearRect(0, 0, W, H);
+
+      const padL = W < 460 ? 30 : 44;
+      const padT = W < 460 ? 32 : 44;
+      const padR = 10;
+      const padB = 18;
+      const avail = Math.min(W - padL - padR, H - padT - padB);
+      const cell = avail / 48;
+      const gridSize = cell * 48;
+      const ox = padL + (W - padL - padR - gridSize) * 0.5;
+      const oy = padT + (H - padT - padB - gridSize) * 0.5;
+
+      matrixGeom = { padLeft: padL, padTop: padT, cellSize: cell, gridOriginX: ox, gridOriginY: oy, gridSize };
+
+      // Background behind matrix
+      mCtx.fillStyle = "#090d16";
+      mCtx.fillRect(ox, oy, gridSize, gridSize);
+
+      // Draw all 48x48 cells
+      const gap = cell > 9 ? 0.7 : 0.3;
+      for (let r = 0; r < 48; r++) {
+        for (let c = 0; c < 48; c++) {
+          mCtx.fillStyle = getCellColor(r, c);
+          mCtx.fillRect(
+            ox + c * cell + gap * 0.5,
+            oy + r * cell + gap * 0.5,
+            Math.max(1, cell - gap),
+            Math.max(1, cell - gap)
+          );
+        }
+      }
+
+      // Subtle 2x2 vertex-block lines (every 2 cells)
+      if (cell >= 7) {
+        mCtx.strokeStyle = "rgba(148, 163, 184, 0.08)";
+        mCtx.lineWidth = 0.5;
+        mCtx.beginPath();
+        for (let k = 2; k < 48; k += 2) {
+          if (k % 6 === 0) continue;
+          const p = k * cell;
+          mCtx.moveTo(ox + p, oy);
+          mCtx.lineTo(ox + p, oy + gridSize);
+          mCtx.moveTo(ox, oy + p);
+          mCtx.lineTo(ox + gridSize, oy + p);
+        }
+        mCtx.stroke();
+      }
+
+      // Sector dividers (every 6 rows/cols: u, d, nu, e | u_bar, d_bar, nu_bar, e_bar)
+      mCtx.strokeStyle = "rgba(148, 163, 184, 0.35)";
+      mCtx.lineWidth = 1;
+      mCtx.beginPath();
+      for (let k = 6; k < 48; k += 6) {
+        if (k === 24) continue;
+        const p = k * cell;
+        mCtx.moveTo(ox + p, oy);
+        mCtx.lineTo(ox + p, oy + gridSize);
+        mCtx.moveTo(ox, oy + p);
+        mCtx.lineTo(ox + gridSize, oy + p);
+      }
+      mCtx.stroke();
+
+      // Major Quadrant Divider at 24 (Matter A/B vs Antimatter -B*/A*)
+      mCtx.strokeStyle = "rgba(34, 211, 238, 0.85)";
+      mCtx.lineWidth = 2;
+      mCtx.beginPath();
+      const mid = 24 * cell;
+      mCtx.moveTo(ox + mid, oy);
+      mCtx.lineTo(ox + mid, oy + gridSize);
+      mCtx.moveTo(ox, oy + mid);
+      mCtx.lineTo(ox + gridSize, oy + mid);
+      mCtx.stroke();
+
+      // Outer border
+      mCtx.strokeStyle = "rgba(71, 85, 105, 0.8)";
+      mCtx.lineWidth = 1.2;
+      mCtx.strokeRect(ox, oy, gridSize, gridSize);
+
+      // Axis Sector Labels (u, d, ν, e | ū, d̄, ν̄, ē)
+      const secColors = ["#f87171", "#fbbf24", "#34d399", "#38bdf8", "#fca5a5", "#fde68a", "#6ee7b7", "#7dd3fc"];
+      mCtx.font = `${W < 460 ? 10 : 12}px 'JetBrains Mono', monospace`;
+      mCtx.textAlign = "center";
+      mCtx.textBaseline = "middle";
+
+      for (let s = 0; s < 8; s++) {
+        const center = (s * 6 + 3) * cell;
+        mCtx.fillStyle = secColors[s];
+        // Top column header
+        mCtx.fillText(MODEL.sectorSymbols[s], ox + center, oy - (W < 460 ? 10 : 13));
+        // Left row header
+        mCtx.fillText(MODEL.sectorSymbols[s], ox - (W < 460 ? 11 : 15), oy + center);
+      }
+
+      // Quadrant headers at very top & bottom
+      if (W >= 460) {
+        mCtx.font = "600 10px 'Inter', sans-serif";
+        mCtx.fillStyle = "rgba(148, 163, 184, 0.85)";
+        mCtx.fillText("Blok A (1..24 Hmota)", ox + 12 * cell, oy - 30);
+        mCtx.fillText("Blok B (1..24 ↔ 25..48)", ox + 36 * cell, oy - 30);
+        mCtx.fillText("−B* (křížový CPT blok)", ox + 12 * cell, oy + gridSize + 11);
+        mCtx.fillText("A* (25..48 Antihmota)", ox + 36 * cell, oy + gridSize + 11);
+      }
+
+      // Highlight active hovered / locked cell and its 2x2 spinor parent block
+      const active = STATE.lockedCell || STATE.hoverCell;
+      if (active) {
+        const bu = Math.floor(active.r / 2);
+        const bv = Math.floor(active.c / 2);
+
+        // Crosshair subtle row/col band
+        mCtx.fillStyle = "rgba(255, 255, 255, 0.04)";
+        mCtx.fillRect(ox, oy + active.r * cell, gridSize, cell);
+        mCtx.fillRect(ox + active.c * cell, oy, cell, gridSize);
+
+        // 2x2 vertex spinor block outline
+        mCtx.strokeStyle = "rgba(255, 255, 255, 0.65)";
+        mCtx.lineWidth = 1.3;
+        mCtx.strokeRect(ox + bv * 2 * cell, oy + bu * 2 * cell, 2 * cell, 2 * cell);
+
+        // Exact 1x1 spinor entry outline
+        mCtx.strokeStyle = STATE.lockedCell ? "#fb7185" : "#22d3ee";
+        mCtx.lineWidth = 2.2;
+        mCtx.strokeRect(ox + active.c * cell - 0.5, oy + active.r * cell - 0.5, cell + 1, cell + 1);
+      }
+    }
+
+    // ============================================================================
+    // 5. SYNCHRONIZED 3D TRUNCATED CUBE RENDERER
+    // ============================================================================
+    const cubeCanvas = document.getElementById("cubeCanvas");
+    const cCtx = cubeCanvas.getContext("2d");
+
+    function project3D(pt, W, H, scale) {
+      // Rotate around Y then X
+      const cy = Math.cos(STATE.rotY), sy = Math.sin(STATE.rotY);
+      const cx = Math.cos(STATE.rotX), sx = Math.sin(STATE.rotX);
+
+      // Note: model coordinates have z=+1 as upper matter hemisphere; map (x, y, z) so z is vertical (screen Y up)
+      const x0 = pt[0], y0 = pt[2], z0 = pt[1];
+      const x1 = x0 * cy - z0 * sy;
+      const z1 = x0 * sy + z0 * cy;
+      const y2 = y0 * cx - z1 * sx;
+      const z2 = y0 * sx + z1 * cx;
+
+      const persp = 4.6 / (4.6 - z2 * 0.45);
+      return {
+        x: W * 0.5 + x1 * scale * persp,
+        y: H * 0.5 - y2 * scale * persp,
+        z: z2,
+        persp
+      };
+    }
+
+    function renderCube() {
+      const rect = cubeCanvas.getBoundingClientRect();
+      const dpr = window.devicePixelRatio || 1;
+      const W = Math.max(240, Math.floor(rect.width));
+      const H = Math.max(220, Math.floor(rect.height));
+      if (cubeCanvas.width !== W * dpr || cubeCanvas.height !== H * dpr) {
+        cubeCanvas.width = W * dpr;
+        cubeCanvas.height = H * dpr;
+      }
+      cCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      cCtx.clearRect(0, 0, W, H);
+
+      const scale = Math.min(W, H) * 0.27;
+      const proj = MODEL.coords24.map(pt => project3D(pt, W, H, scale));
+      const centerProj = project3D([0, 0, 0], W, H, scale);
+
+      // Subtle equatorial z = 0 plane circle/ring dividing Matter (z > 0) and Antimatter (z < 0)
+      cCtx.save();
+      cCtx.beginPath();
+      for (let s = 0; s <= 48; s++) {
+        const ang = (s / 48) * Math.PI * 2;
+        const p = project3D([1.35 * Math.cos(ang), 1.35 * Math.sin(ang), 0], W, H, scale);
+        if (s === 0) cCtx.moveTo(p.x, p.y);
+        else cCtx.lineTo(p.x, p.y);
+      }
+      cCtx.strokeStyle = "rgba(34, 211, 238, 0.14)";
+      cCtx.setLineDash([4, 4]);
+      cCtx.lineWidth = 1;
+      cCtx.stroke();
+      cCtx.restore();
+
+      // Draw 8 shaded corner triangles (sorted back-to-front)
+      const triColors = [
+        "rgba(239, 68, 68, 0.24)",  // u
+        "rgba(245, 158, 11, 0.24)", // d
+        "rgba(16, 185, 129, 0.24)", // nu
+        "rgba(56, 189, 248, 0.24)", // e
+        "rgba(239, 68, 68, 0.09)",  // u_bar
+        "rgba(245, 158, 11, 0.09)", // d_bar
+        "rgba(16, 185, 129, 0.09)", // nu_bar
+        "rgba(56, 189, 248, 0.09)"  // e_bar
+      ];
+
+      const sortedTris = MODEL.triangles8.map(t => {
+        const zAvg = (proj[t.verts[0]].z + proj[t.verts[1]].z + proj[t.verts[2]].z) / 3;
+        return { ...t, zAvg };
+      }).sort((a, b) => a.zAvg - b.zAvg);
+
+      for (const t of sortedTris) {
+        const p0 = proj[t.verts[0]], p1 = proj[t.verts[1]], p2 = proj[t.verts[2]];
+        cCtx.beginPath();
+        cCtx.moveTo(p0.x, p0.y);
+        cCtx.lineTo(p1.x, p1.y);
+        cCtx.lineTo(p2.x, p2.y);
+        cCtx.closePath();
+        cCtx.fillStyle = triColors[t.oct];
+        cCtx.fill();
+      }
+
+      // Base 36 polyhedral edges
+      for (const [u, v] of MODEL.edges36) {
+        const pu = proj[u], pv = proj[v];
+        const depthAlpha = 0.22 + 0.32 * ((pu.z + pv.z + 3) / 6);
+        cCtx.strokeStyle = `rgba(148, 163, 184, ${Math.max(0.14, Math.min(0.6, depthAlpha))})`;
+        cCtx.lineWidth = 1.25;
+        cCtx.beginPath();
+        cCtx.moveTo(pu.x, pu.y);
+        cCtx.lineTo(pv.x, pv.y);
+        cCtx.stroke();
+      }
+
+      // If a category filter is active in 'geom' mode, draw all links of that category!
+      if (STATE.colorMode === "geom" && STATE.filterCat !== null && STATE.filterCat > 0) {
+        const catColor = CATEGORIES[STATE.filterCat].color;
+        for (let bu = 0; bu < 24; bu++) {
+          for (let bv = bu; bv < 24; bv++) {
+            if (MODEL.blockStats[bu][bv].cat === STATE.filterCat) {
+              if (bu === bv) {
+                // Highlight vertex halo for diagonal potential categories 1 or 2
+                const p = proj[bu];
+                cCtx.beginPath();
+                cCtx.arc(p.x, p.y, 7.5, 0, Math.PI * 2);
+                cCtx.fillStyle = catColor + "55";
+                cCtx.fill();
+                cCtx.strokeStyle = catColor;
+                cCtx.lineWidth = 1.8;
+                cCtx.stroke();
+              } else {
+                const p1 = proj[bu], p2 = proj[bv];
+                cCtx.save();
+                cCtx.strokeStyle = catColor;
+                cCtx.lineWidth = 2.2;
+                if (STATE.filterCat === 7 || STATE.filterCat === 8) cCtx.setLineDash([4, 3]);
+                cCtx.beginPath();
+                cCtx.moveTo(p1.x, p1.y);
+                cCtx.lineTo(p2.x, p2.y);
+                cCtx.stroke();
+                cCtx.restore();
+              }
+            }
+          }
+        }
+      }
+
+      // Highlight the currently hovered / locked matrix cell's link in glowing 3D!
+      const active = STATE.lockedCell || STATE.hoverCell;
+      let activeU = -1, activeV = -1, activeCat = 0;
+      if (active) {
+        activeU = Math.floor(active.r / 2);
+        activeV = Math.floor(active.c / 2);
+        activeCat = MODEL.blockStats[activeU][activeV].cat;
+
+        const p1 = proj[activeU];
+        const p2 = proj[activeV];
+        const glowColor = activeCat > 0 ? CATEGORIES[activeCat].color : "#64748b";
+
+        if (activeU !== activeV) {
+          cCtx.save();
+          if (activeCat === 0) {
+            // Dashed faint ray when hovering an empty 0 cell so user sees why there is no direct edge/chord
+            cCtx.strokeStyle = "rgba(148, 163, 184, 0.45)";
+            cCtx.setLineDash([3, 4]);
+            cCtx.lineWidth = 1.3;
+          } else {
+            cCtx.shadowColor = glowColor;
+            cCtx.shadowBlur = 14;
+            cCtx.strokeStyle = glowColor;
+            cCtx.lineWidth = 3.6;
+          }
+          cCtx.beginPath();
+          cCtx.moveTo(p1.x, p1.y);
+          cCtx.lineTo(p2.x, p2.y);
+          cCtx.stroke();
+          cCtx.restore();
+
+          // If Majorana central bridge (cat 9), highlight the cube center (0,0,0)
+          if (activeCat === 9) {
+            cCtx.save();
+            cCtx.beginPath();
+            cCtx.arc(centerProj.x, centerProj.y, 6, 0, Math.PI * 2);
+            cCtx.fillStyle = "#a3e635";
+            cCtx.shadowColor = "#a3e635";
+            cCtx.shadowBlur = 14;
+            cCtx.fill();
+            cCtx.font = "600 10px 'JetBrains Mono', monospace";
+            cCtx.fillStyle = "#ecfccb";
+            cCtx.fillText("(0,0,0) μ_R", centerProj.x + 9, centerProj.y - 4);
+            cCtx.restore();
+          }
+        }
+      }
+
+      // Draw 24 vertices sorted back-to-front
+      const vDotColors = ["#ef4444", "#f59e0b", "#10b981", "#38bdf8"];
+      const orderV = Array.from({ length: 24 }, (_, i) => i).sort((a, b) => proj[a].z - proj[b].z);
+
+      for (const u of orderV) {
+        const p = proj[u];
+        const meta = MODEL.vertMeta[u];
+        const baseCol = vDotColors[meta.octant % 4];
+        const isEndpoint = (u === activeU || u === activeV);
+
+        cCtx.save();
+        if (isEndpoint) {
+          cCtx.beginPath();
+          cCtx.arc(p.x, p.y, 9.5, 0, Math.PI * 2);
+          cCtx.fillStyle = "rgba(255, 255, 255, 0.22)";
+          cCtx.fill();
+        }
+
+        cCtx.beginPath();
+        cCtx.arc(p.x, p.y, isEndpoint ? 5.6 : (meta.isAnti ? 3.2 : 4.2), 0, Math.PI * 2);
+        if (meta.isAnti && !isEndpoint) {
+          cCtx.fillStyle = "#090d16";
+          cCtx.fill();
+          cCtx.strokeStyle = baseCol;
+          cCtx.lineWidth = 1.6;
+          cCtx.stroke();
+        } else {
+          cCtx.fillStyle = isEndpoint ? "#ffffff" : baseCol;
+          cCtx.fill();
+          if (isEndpoint) {
+            cCtx.strokeStyle = baseCol;
+            cCtx.lineWidth = 2.2;
+            cCtx.stroke();
+          }
+        }
+
+        // Draw label on active endpoints or front matter vertices
+        if (isEndpoint) {
+          cCtx.font = "700 11px 'JetBrains Mono', monospace";
+          cCtx.fillStyle = "#ffffff";
+          cCtx.fillText(meta.label, p.x + 8, p.y - 6);
+        }
+        cCtx.restore();
+      }
+    }
+
+    // ============================================================================
+    // 6. UI INSPECTOR, BADGES & INTERACTIVE LEGEND
+    // ============================================================================
+    function fmtCoord(v) {
+      if (Math.abs(v - 1) < 1e-6) return "+1";
+      if (Math.abs(v + 1) < 1e-6) return "−1";
+      if (Math.abs(v - XI) < 1e-6) return "+ξ";
+      if (Math.abs(v + XI) < 1e-6) return "−ξ";
+      return v.toFixed(2);
+    }
+
+    function fmtComplex(z) {
+      const reS = (z.re >= 0 ? "+" : "−") + Math.abs(z.re).toFixed(5);
+      const imS = (z.im >= 0 ? " + " : " − ") + Math.abs(z.im).toFixed(5) + " i";
+      return reS + imS;
+    }
+
+    function populateTopAudit() {
+      const container = document.getElementById("auditBadges");
+      const items = [
+        { lbl: "Tr(H_nat)", val: MODEL.traceAbs.toExponential(2), ok: true },
+        { lbl: "‖H − H†‖_F", val: MODEL.hermErr.toFixed(2), ok: true },
+        { lbl: "CPT ‖J H* Jᵀ − H‖", val: MODEL.cptErr.toFixed(2), ok: true },
+        { lbl: "Nenulové 2×2 bloky", val: `${MODEL.nonZeroBlocks} / 576`, ok: true }
+      ];
+      container.innerHTML = items.map(it => `
+        <div class="px-2.5 py-1 rounded-lg bg-slate-900 border border-slate-800 flex items-center gap-1.5">
+          <span class="text-slate-400">${it.lbl}:</span>
+          <span class="text-emerald-400 font-semibold">${it.val}</span>
+        </div>
+      `).join("");
+
+      document.getElementById("fmagBadge").textContent =
+        `f_mag(H_nat) = ${(MODEL.f_mag_nat * 100).toFixed(3)} % (${MODEL.f_mag_nat.toFixed(6)})`;
+    }
+
+    function renderLegend() {
+      const container = document.getElementById("legendContainer");
+      const titleEl = document.getElementById("legendTitle");
+      const statusEl = document.getElementById("activeFilterLabel");
+      const btnReset = document.getElementById("btnResetFilter");
+
+      if (STATE.colorMode === "geom") {
+        titleEl.textContent = "Legenda 9 geometrických prvků krychle (klikni pro filtr v matici i ve 3D)";
+        statusEl.textContent = STATE.filterCat === null
+          ? "Zobrazeno: Všech 9 prvků"
+          : `Filtr: ${CATEGORIES[STATE.filterCat].short}`;
+        btnReset.classList.toggle("hidden", STATE.filterCat === null);
+
+        container.innerHTML = CATEGORIES.slice(1).map(cat => {
+          const isActive = STATE.filterCat === cat.id;
+          const isDim = STATE.filterCat !== null && !isActive;
+          return `
+            <button data-cat="${cat.id}" class="cat-pill text-left px-2.5 py-1.5 rounded-xl border flex items-center justify-between gap-2 ${
+              isActive
+                ? "bg-slate-800 border-white/60 ring-1 ring-white/40"
+                : "bg-slate-950/60 border-slate-800/90 hover:border-slate-700"
+            } ${isDim ? "opacity-40" : "opacity-100"}">
+              <span class="flex items-center gap-2 min-w-0">
+                <span class="w-3 h-3 rounded-sm shrink-0 shadow-sm" style="background:${cat.color}"></span>
+                <span class="text-[11px] font-medium text-slate-200 truncate">${cat.short}</span>
+              </span>
+              <span class="text-[10px] mono text-slate-400 shrink-0">${MODEL.catCounts[cat.id]}×</span>
+            </button>
+          `;
+        }).join("");
+
+        container.querySelectorAll("[data-cat]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const id = Number(btn.getAttribute("data-cat"));
+            STATE.filterCat = (STATE.filterCat === id) ? null : id;
+            renderLegend();
+            renderMatrix();
+            renderCube();
+          });
+        });
+      } else if (STATE.colorMode === "em") {
+        titleEl.textContent = "Rozklad 2×2 bloků: Elektrická stopa (I₂) vs. Magnetická Pauliho rotace spinu (σ)";
+        statusEl.textContent = STATE.filterEmType === null ? "Zobrazeno: Všechny kanály" : `Filtr aktivní`;
+        btnReset.classList.toggle("hidden", STATE.filterEmType === null);
+
+        const emItems = [
+          { key: "elec", color: "#22d3ee", title: "Čistě skalární elektrická diagonála (±V_diag I₂)", sub: "0 % rotace spinu (stopa ≠ 0)" },
+          { key: "mixed", color: "#f59e0b", title: "Smíšený SU(2) kanál cos(α/2)I₂ − i sin(α/2)n_z σ_z", sub: "Podélný přenos na hranách a tětivách" },
+          { key: "spinFlip", color: "#f43f5e", title: "100% čistá magnetická překlápěcí složka (σ_x, σ_y)", sub: "Bezstopý vír ∇·B = 0 (překlopení spinu ↑↔↓)" }
+        ];
+        container.innerHTML = emItems.map(it => {
+          const active = STATE.filterEmType === it.key;
+          return `
+            <button data-em="${it.key}" class="cat-pill text-left px-3 py-2 rounded-xl border bg-slate-950/60 ${
+              active ? "border-white/60 bg-slate-800" : "border-slate-800 hover:border-slate-700"
+            }">
+              <div class="flex items-center gap-2">
+                <span class="w-3 h-3 rounded-sm shrink-0" style="background:${it.color}"></span>
+                <span class="text-[11px] font-semibold text-white">${it.title}</span>
+              </div>
+              <p class="text-[10px] text-slate-400 mt-0.5 pl-5">${it.sub}</p>
+            </button>
+          `;
+        }).join("");
+
+        container.querySelectorAll("[data-em]").forEach(btn => {
+          btn.addEventListener("click", () => {
+            const k = btn.getAttribute("data-em");
+            STATE.filterEmType = (STATE.filterEmType === k) ? null : k;
+            renderLegend();
+            renderMatrix();
+          });
+        });
+      } else if (STATE.colorMode === "phase") {
+        titleEl.textContent = "Spojitý barevný kruh komplexní fáze arg(H_ij) ∈ [−180°, +180°]";
+        statusEl.textContent = "Peierlsova fáze φ₀ = 20° + SU(2) holonomie";
+        btnReset.classList.add("hidden");
+        container.innerHTML = `
+          <div class="sm:col-span-2 lg:col-span-3 px-3 py-2 rounded-xl bg-slate-950/60 border border-slate-800">
+            <div class="h-3 w-full rounded-md mb-1.5" style="background: linear-gradient(90deg, hsl(180,88%,50%), hsl(240,88%,50%), hsl(300,88%,50%), hsl(0,88%,50%), hsl(60,88%,50%), hsl(120,88%,50%), hsl(180,88%,50%));"></div>
+            <div class="flex justify-between text-[10px] mono text-slate-400">
+              <span>−180° (záporné reálné)</span>
+              <span>−90° (−i)</span>
+              <span>0° (+reálné)</span>
+              <span>+90° (+i)</span>
+              <span>+180°</span>
+            </div>
+          </div>
+        `;
+      } else {
+        titleEl.textContent = "Logaritmická škála amplitudy |H_ij| (od t_face/10 po |V_diag| = 2.75)";
+        statusEl.textContent = "Rozsah ~3 řády v matici H_nat";
+        btnReset.classList.add("hidden");
+        container.innerHTML = `
+          <div class="sm:col-span-2 lg:col-span-3 px-3 py-2 rounded-xl bg-slate-950/60 border border-slate-800">
+            <div class="h-3 w-full rounded-md mb-1.5" style="background: linear-gradient(90deg, rgb(15,19,36), rgb(66,15,117), rgb(147,38,103), rgb(221,81,58), rgb(252,165,10), rgb(252,250,164));"></div>
+            <div class="flex justify-between text-[10px] mono text-slate-400">
+              <span>10⁻³ (spin-flip t_face/10)</span>
+              <span>0.023 (t_face/10)</span>
+              <span>0.25–0.33 (mosty 2ξ)</span>
+              <span>1.50 (μ_R)</span>
+              <span>2.75 (|V_diag|)</span>
+            </div>
+          </div>
+        `;
+      }
+    }
+
+    function updateInspector() {
+      const active = STATE.lockedCell || STATE.hoverCell;
+      if (!active) return;
+
+      const r = active.r, c = active.c;
+      const bu = Math.floor(r / 2), bv = Math.floor(c / 2);
+      const spinR = (r % 2 === 0) ? "↑" : "↓";
+      const spinC = (c % 2 === 0) ? "↑" : "↓";
+
+      const metaU = MODEL.vertMeta[bu];
+      const metaV = MODEL.vertMeta[bv];
+      const cu = MODEL.coords24[bu];
+      const cv = MODEL.coords24[bv];
+      const blk = MODEL.blockStats[bu][bv];
+      const cat = CATEGORIES[blk.cat];
+      const val = MODEL.H_nat[r][c];
+      const mag = cAbs(val);
+      const phaseDeg = mag > 1e-14 ? (Math.atan2(val.im, val.re) * 180 / Math.PI) : 0;
+
+      let quadName = "A (Horní polokoule hmoty)";
+      if (r < 24 && c >= 24) quadName = "B (Křížový blok Hmota ↔ Antihmota)";
+      else if (r >= 24 && c < 24) quadName = "−B* (Křížový blok Antihmota ↔ Hmota)";
+      else if (r >= 24 && c >= 24) quadName = "A* (Spodní polokoule antihmoty)";
+
+      document.getElementById("cellCoordsBadge").textContent = `Řádek ${r + 1}, Sloupec ${c + 1}`;
+      document.getElementById("lockStatusBadge").classList.toggle("hidden", STATE.lockedCell === null);
+      document.getElementById("btnLockCell").classList.toggle("hidden", STATE.lockedCell === null);
+
+      let distLabel = `${blk.dist.toFixed(6)}`;
+      if (blk.dist < 1e-9) distLabel = "0 (tentýž vrchol)";
+      else if (Math.abs(blk.dist - L_EDGE) < 1e-4) distLabel = `2ξ = ${blk.dist.toFixed(6)} (krátká hrana)`;
+      else if (Math.abs(blk.dist - 2.0) < 1e-4) distLabel = `2.000000 (dlouhá tětiva osmiúhelníku)`;
+      else if (Math.abs(blk.dist - 2 * Math.sqrt(5 - 2 * Math.sqrt(2))) < 1e-4) distLabel = `2‖r‖ = ${blk.dist.toFixed(6)} (antipod skrz střed)`;
+
+      const elecPct = blk.frob2 > 1e-18 ? ((1 - blk.magFrac) * 100) : 0;
+      const magPct = blk.frob2 > 1e-18 ? (blk.magFrac * 100) : 0;
+
+      // Render 2x2 block mini-table highlighting current (r%2, c%2)
+      const sr = r % 2, sc = c % 2;
+      let mat2Html = `<div class="grid grid-cols-2 gap-1.5 mono text-[11px] mt-1.5">`;
+      for (let ir = 0; ir < 2; ir++) {
+        for (let ic = 0; ic < 2; ic++) {
+          const z = blk.M[ir][ic];
+          const isCur = (ir === sr && ic === sc);
+          const spL = `${ir === 0 ? "↑" : "↓"}←${ic === 0 ? "↑" : "↓"}`;
+          mat2Html += `
+            <div class="px-2 py-1.5 rounded-lg border ${
+              isCur ? "bg-cyan-950/60 border-cyan-400 text-white" : "bg-slate-950/70 border-slate-800 text-slate-300"
+            }">
+              <div class="flex justify-between text-[10px] text-slate-400">
+                <span>spin ${spL}</span>
+                <span>|z|=${cAbs(z).toFixed(4)}</span>
+              </div>
+              <div class="truncate mt-0.5">${fmtComplex(z)}</div>
+            </div>
+          `;
+        }
+      }
+      mat2Html += `</div>`;
+
+      document.getElementById("inspectorContent").innerHTML = `
+        <!-- Category Banner -->
+        <div class="p-2.5 rounded-xl border border-slate-800 bg-slate-950/70 flex items-start gap-2.5">
+          <span class="w-3.5 h-3.5 rounded mt-0.5 shrink-0 shadow" style="background:${cat.color}"></span>
+          <div class="min-w-0">
+            <div class="font-semibold text-white text-xs">${cat.name}</div>
+            <div class="text-[11px] text-slate-400 mt-0.5 leading-snug">${cat.desc}</div>
+          </div>
+        </div>
+
+        <!-- From / To Vertices & Quadrant -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2">
+          <div class="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Cílový stav (řádek ${r + 1})</div>
+            <div class="text-sm font-bold text-cyan-300 mono mt-0.5">${metaU.label}${spinR} <span class="text-xs font-normal text-slate-400">(${MODEL.sectorNames[metaU.sector]})</span></div>
+            <div class="text-[11px] mono text-slate-400 mt-0.5">r₁ = (${fmtCoord(cu[0])}, ${fmtCoord(cu[1])}, ${fmtCoord(cu[2])})</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800">
+            <div class="text-[10px] uppercase tracking-wider text-slate-400">Zdrojový stav (sloupec ${c + 1})</div>
+            <div class="text-sm font-bold text-amber-300 mono mt-0.5">${metaV.label}${spinC} <span class="text-xs font-normal text-slate-400">(${MODEL.sectorNames[metaV.sector]})</span></div>
+            <div class="text-[11px] mono text-slate-400 mt-0.5">r₂ = (${fmtCoord(cv[0])}, ${fmtCoord(cv[1])}, ${fmtCoord(cv[2])})</div>
+          </div>
+        </div>
+
+        <!-- Value, Distance & Quadrant -->
+        <div class="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800 space-y-1.5">
+          <div class="flex justify-between">
+            <span class="text-slate-400">Kvadrant matice:</span>
+            <span class="font-medium text-slate-200">${quadName}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Eukleidovská délka spoje d:</span>
+            <span class="mono text-slate-200">${distLabel}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Hodnota H_nat(${r + 1}, ${c + 1}):</span>
+            <span class="mono text-emerald-300 font-semibold">${fmtComplex(val)}</span>
+          </div>
+          <div class="flex justify-between">
+            <span class="text-slate-400">Amplituda |H_ij| a fáze:</span>
+            <span class="mono text-slate-200">|H| = ${mag.toFixed(6)}  •  arg = ${phaseDeg.toFixed(2)}°</span>
+          </div>
+        </div>
+
+        <!-- Electric vs Magnetic Bar inside the 2x2 Spinor Block -->
+        <div class="p-2.5 rounded-xl bg-slate-950/60 border border-slate-800">
+          <div class="flex items-center justify-between text-[11px] mb-1.5">
+            <span class="text-cyan-300 font-medium">Skalární elektrická stopa: ${elecPct.toFixed(1)} %</span>
+            <span class="text-rose-400 font-medium">Pauliho mag. rotace: ${magPct.toFixed(1)} %</span>
+          </div>
+          <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden flex">
+            <div class="h-full bg-cyan-400" style="width:${elecPct}%"></div>
+            <div class="h-full bg-rose-500" style="width:${magPct}%"></div>
+          </div>
+          <div class="mt-2.5 text-[11px] text-slate-400 font-medium">Celý spinorový čtvereček 2×2 mezi vrcholy (${metaU.label} ↔ ${metaV.label}):</div>
+          ${mat2Html}
+        </div>
+      `;
+    }
+
+    // ============================================================================
+    // 7. INTERACTION LISTENERS & ANIMATION LOOP
+    // ============================================================================
+    function getMatrixCellFromEvent(e) {
+      const rect = matrixCanvas.getBoundingClientRect();
+      const clientX = e.touches ? e.touches[0].clientX : e.clientX;
+      const clientY = e.touches ? e.touches[0].clientY : e.clientY;
+      const x = clientX - rect.left;
+      const y = clientY - rect.top;
+      const c = Math.floor((x - matrixGeom.gridOriginX) / matrixGeom.cellSize);
+      const r = Math.floor((y - matrixGeom.gridOriginY) / matrixGeom.cellSize);
+      if (r >= 0 && r < 48 && c >= 0 && c < 48) {
+        return { r, c };
+      }
+      return null;
+    }
+
+    matrixCanvas.addEventListener("mousemove", (e) => {
+      const cell = getMatrixCellFromEvent(e);
+      if (cell && (cell.r !== STATE.hoverCell.r || cell.c !== STATE.hoverCell.c)) {
+        STATE.hoverCell = cell;
+        renderMatrix();
+        if (!STATE.lockedCell) {
+          updateInspector();
+          renderCube();
+        }
+      }
+    });
+
+    matrixCanvas.addEventListener("click", (e) => {
+      const cell = getMatrixCellFromEvent(e);
+      if (!cell) return;
+      if (STATE.lockedCell && STATE.lockedCell.r === cell.r && STATE.lockedCell.c === cell.c) {
+        STATE.lockedCell = null;
+      } else {
+        STATE.lockedCell = cell;
+      }
+      renderMatrix();
+      updateInspector();
+      renderCube();
+    });
+
+    matrixCanvas.addEventListener("touchstart", (e) => {
+      const cell = getMatrixCellFromEvent(e);
+      if (cell) {
+        STATE.hoverCell = cell;
+        STATE.lockedCell = cell;
+        renderMatrix();
+        updateInspector();
+        renderCube();
+      }
+    }, { passive: true });
+
+    document.getElementById("btnLockCell").addEventListener("click", () => {
+      STATE.lockedCell = null;
+      renderMatrix();
+      updateInspector();
+      renderCube();
+    });
+
+    document.getElementById("btnResetFilter").addEventListener("click", () => {
+      STATE.filterCat = null;
+      STATE.filterEmType = null;
+      renderLegend();
+      renderMatrix();
+      renderCube();
+    });
+
+    // Mode Tabs
+    document.querySelectorAll(".mode-tab").forEach(tab => {
+      tab.addEventListener("click", () => {
+        STATE.colorMode = tab.getAttribute("data-mode");
+        document.querySelectorAll(".mode-tab").forEach(t => {
+          const active = t === tab;
+          t.className = active
+            ? "mode-tab px-3 py-1.5 rounded-lg text-xs font-semibold bg-cyan-500/20 text-cyan-300 border border-cyan-500/40"
+            : "mode-tab px-3 py-1.5 rounded-lg text-xs font-semibold text-slate-300 hover:bg-slate-800 border border-transparent";
+        });
+        renderLegend();
+        renderMatrix();
+        renderCube();
+      });
+    });
+
+    // 3D Cube mouse & touch drag rotation
+    cubeCanvas.addEventListener("mousedown", (e) => {
+      STATE.isDraggingCube = true;
+      STATE.autoRotate = false;
+      document.getElementById("btnAutoRotate").textContent = "Auto-rotace: VYP";
+      STATE.lastMouse = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!STATE.isDraggingCube) return;
+      const dx = e.clientX - STATE.lastMouse.x;
+      const dy = e.clientY - STATE.lastMouse.y;
+      STATE.rotY += dx * 0.009;
+      STATE.rotX = Math.max(-1.45, Math.min(1.45, STATE.rotX + dy * 0.009));
+      STATE.lastMouse = { x: e.clientX, y: e.clientY };
+      renderCube();
+    });
+    window.addEventListener("mouseup", () => {
+      STATE.isDraggingCube = false;
+    });
+
+    cubeCanvas.addEventListener("touchstart", (e) => {
+      if (e.touches.length === 1) {
+        STATE.isDraggingCube = true;
+        STATE.autoRotate = false;
+        document.getElementById("btnAutoRotate").textContent = "Auto-rotace: VYP";
+        STATE.lastMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      }
+    }, { passive: true });
+    cubeCanvas.addEventListener("touchmove", (e) => {
+      if (!STATE.isDraggingCube || e.touches.length !== 1) return;
+      const dx = e.touches[0].clientX - STATE.lastMouse.x;
+      const dy = e.touches[0].clientY - STATE.lastMouse.y;
+      STATE.rotY += dx * 0.009;
+      STATE.rotX = Math.max(-1.45, Math.min(1.45, STATE.rotX + dy * 0.009));
+      STATE.lastMouse = { x: e.touches[0].clientX, y: e.touches[0].clientY };
+      renderCube();
+    }, { passive: true });
+    cubeCanvas.addEventListener("touchend", () => {
+      STATE.isDraggingCube = false;
+    });
+
+    document.getElementById("btnAutoRotate").addEventListener("click", () => {
+      STATE.autoRotate = !STATE.autoRotate;
+      document.getElementById("btnAutoRotate").textContent =
+        `Auto-rotace: ${STATE.autoRotate ? "ZAP" : "VYP"}`;
+    });
+
+    document.getElementById("btnResetView").addEventListener("click", () => {
+      STATE.rotX = 0.42;
+      STATE.rotY = -0.62;
+      renderCube();
+    });
+
+    window.addEventListener("resize", () => {
+      renderMatrix();
+      renderCube();
+    });
+
+    function animate() {
+      if (STATE.autoRotate && !STATE.isDraggingCube) {
+        STATE.rotY += 0.0045;
+        renderCube();
+      }
+      requestAnimationFrame(animate);
+    }
+
+    // Initialize with an interesting off-diagonal link selected on load (lepton face chord ν1 ↔ e1)
+    window.onload = function () {
+      STATE.hoverCell = { r: 12, c: 20 }; // ν1↑ <-> e2↑ face chord / link preview
+      populateTopAudit();
+      renderLegend();
+      renderMatrix();
+      updateInspector();
+      renderCube();
+      animate();
+    };
+  </script>
+</body>
+</html>
