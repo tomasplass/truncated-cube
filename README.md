@@ -178,3 +178,6 @@ If you use this software, matrix constructions, or verification scripts in your 
 - **Archive DOI:** [10.5281/zenodo.25124078](https://doi.org/10.5281/zenodo.25124078)
 - **Software & Source Code License (this repository):** [MIT License](LICENSE)
 - **Manuscripts & Archival Preprints License (Zenodo):** [Creative Commons Attribution 4.0 International (CC-BY-4.0)](https://creativecommons.org/licenses/by/4.0/)
+
+**[Version v2.0 (Unified 6-Module Lab, 1A–6D)](https://tomasplass.github.io/truncated-cube/index2.html)** (`index2.html`) — *Note: Due to the broad scope of this version, it has been only partially verified and may contain inaccuracies or minor inconsistencies.* Previous 3-layer version remains at [`index.html`](https://tomasplass.github.io/truncated-cube/).
+
