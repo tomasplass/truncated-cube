@@ -181,3 +181,7 @@ If you use this software, matrix constructions, or verification scripts in your 
 
 **[Version v2.0 (Unified 6-Module Lab, 1A–6D)](https://tomasplass.github.io/truncated-cube/index2.html)** (`index2.html`) — *Note: Due to the broad scope of this version, it has been only partially verified and may contain inaccuracies or minor inconsistencies.* Previous 3-layer version remains at [`index.html`](https://tomasplass.github.io/truncated-cube/).
 
+Version v3.0 (Extended Unified Lab & Hadron–Nuclear Solvers, 1A–6D) (index3.html) — Note: Due to the expanded scope of this version, it has been only partially verified and may contain inaccuracies or minor inconsistencies. Previous versions remain at index2.html (v2.0) and index.html (v1.0).
+
+
+
